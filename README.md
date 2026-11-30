@@ -154,7 +154,11 @@ Usually the commands are given by **the drummer**, with a headset.
 - **Control window**: microphone, level, last command, list of received commands and buttons to send them with a click. Compact mode to sit next to QLC+.
 - **macOS, Windows and Linux**. Free and open source (GPL-3.0).
 
-Made by Leonardo Gon for his band's light show. The video above shows installation and use (on-screen text in Italian).
+Made by Leonardo Gon for his band's light show.
+
+### Video: how to install and use it
+
+https://github.com/user-attachments/assets/0c94a959-ea67-49f3-b06d-92cc14426eb6
 
 ## 1. Download and install
 
