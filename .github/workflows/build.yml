@@ -9,8 +9,6 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
-env:
-  MODEL: vosk-model-small-it-0.22
 
 jobs:
   build:
@@ -46,12 +44,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-build.txt
 
-      - name: Speech model
+      - name: Speech models (Italian, English)
         run: |
-          curl -L --fail -o model.zip "https://alphacephei.com/vosk/models/${MODEL}.zip"
-          python -m zipfile -e model.zip .
-          mv "${MODEL}" model
-          rm model.zip
+          mkdir -p models
+          get_model() {
+            curl -L --fail -o model.zip "https://alphacephei.com/vosk/models/$2.zip"
+            python -m zipfile -e model.zip models
+            mv "models/$2" "models/$1"
+            rm model.zip
+          }
+          get_model it vosk-model-small-it-0.22
+          get_model en vosk-model-small-en-us-0.15
 
       - name: Build
         run: pyinstaller --noconfirm gonzo.spec
