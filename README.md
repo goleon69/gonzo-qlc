@@ -17,6 +17,10 @@ Di solito i comandi li dà **il batterista**, con un headset.
 
 Creato da Leonardo Gon per il light show della sua band.
 
+### Video: come si installa e come si usa
+
+https://github.com/user-attachments/assets/61cbc777-bac3-46ca-8c3e-39bbc1940a4f
+
 ---
 
 ## 1. Scaricare e installare
