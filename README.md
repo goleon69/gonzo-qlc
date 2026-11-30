@@ -13,7 +13,7 @@ Di solito i comandi li dà **il batterista**, con un headset.
 - **Finestra di controllo**: microfono, livello, ultimo comando, lista dei comandi ricevuti e pulsanti per inviarli con un clic. Modalità compatta per affiancarla a QLC+.
 - **macOS, Windows e Linux**. Gratuito e open source (GPL-3.0).
 
-> *English: Gonzo is a free, offline voice-control app for QLC+. Say "gonzo &lt;command&gt;" (e.g. "gonzo red", "gonzo scene three") and it triggers QLC+ Virtual Console buttons via OSC. Voice commands in English and Italian: pick the language from the menu at the top of the window. The same QLC+ workspace works in both languages.*
+> **English version below → [English](#english)**
 
 Creato da Leonardo Gon per il light show della sua band.
 
@@ -124,7 +124,7 @@ Dove si trova `config.yaml`:
 - Windows: `%APPDATA%\Gonzo\`
 - Linux: `~/.config/gonzo/`
 
-Nella stessa cartella ci sono `settings.json` (microfono, gate, vista compatta) e `gonzo.log` (utile per capire cosa ha sentito Gonzo).
+Nella stessa cartella ci sono `settings.json` (microfono, gate, lingua, vista compatta) e `gonzo.log` (utile per capire cosa ha sentito Gonzo).
 
 ---
 
@@ -135,3 +135,109 @@ Gonzo è software libero: puoi ridistribuirlo e modificarlo secondo i termini de
 Componenti di terze parti: vedi [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 QLC+ è un progetto indipendente; Gonzo non è affiliato a QLC+.
+
+---
+---
+
+<a id="english"></a>
+
+# Gonzo – voice control for QLC+ (English)
+
+**Gonzo** lets you control your [QLC+](https://www.qlcplus.org/) lights with your voice, in rehearsal and on stage.
+Say **"gonzo red"**, **"gonzo scene three"**, **"gonzo blackout"** and Gonzo presses the right button on the QLC+ Virtual Console.
+
+Usually the commands are given by **the drummer**, with a headset.
+
+- **Offline**: speech recognition ([Vosk](https://alphacephei.com/vosk/)) runs on the computer, no internet needed.
+- **English and Italian**, with a wake word ("gonzo") and a closed list of commands: fewer false triggers while the band is playing. You switch language from the window.
+- **Adjustable gate**: below the threshold Gonzo doesn't listen.
+- **Control window**: microphone, level, last command, list of received commands and buttons to send them with a click. Compact mode to sit next to QLC+.
+- **macOS, Windows and Linux**. Free and open source (GPL-3.0).
+
+Made by Leonardo Gon for his band's light show. The video above shows installation and use (on-screen text in Italian).
+
+## 1. Download and install
+
+Download the file for your system from the [**Releases**](../../releases) page:
+
+| System | File |
+|---|---|
+| Mac with Apple chip (M1, M2, M3, M4…) | `Gonzo-macOS-AppleSilicon.zip` |
+| Mac with Intel processor | `Gonzo-macOS-Intel.zip` |
+| Windows 10 / 11 | `Gonzo-Windows.zip` |
+| Linux (x86_64) | `Gonzo-Linux-x86_64.tar.gz` |
+
+Not sure which Mac you have? Apple menu → *About This Mac*: "Chip: Apple M…" or "Processor: …Intel…".
+
+### macOS
+1. Open the zip and drag **Gonzo** into *Applications*.
+2. First launch: macOS warns that the app is not verified (Gonzo is free and not signed by Apple). Go to *System Settings → Privacy & Security* and click **Open Anyway**.
+   If it says the app "is damaged" instead, open Terminal and type:
+   `xattr -dr com.apple.quarantine /Applications/Gonzo.app`
+3. Allow **microphone** access when asked.
+
+### Windows
+1. Right-click the zip → *Properties* → tick **Unblock** → OK. Then right-click → *Extract All*, for example to `Documents\Gonzo`.
+2. Run **Gonzo.exe**. If "Windows protected your PC" appears: *More info* → **Run anyway**.
+3. If Gonzo hears nothing: *Settings → Privacy & security → Microphone* → allow access for desktop apps.
+
+### Linux (experimental)
+Start it from a terminal (double-clicking the file usually doesn't work):
+```bash
+sudo apt install libportaudio2        # audio library (Debian/Ubuntu), once
+tar -xzf Gonzo-Linux-x86_64.tar.gz
+./Gonzo/Gonzo
+```
+On Linux the Gonzo interface opens in the browser; if it doesn't open by itself, go to **http://127.0.0.1:8765**. Keep the terminal open; to quit use **Quit** on the page.
+Requires Ubuntu 22.04 or newer (or an equivalent distribution).
+
+### Uninstall
+Gonzo doesn't install anything in the system: just delete the app and its settings folder.
+- **macOS**: Gonzo.app and `~/Library/Application Support/Gonzo`
+- **Windows**: the extracted Gonzo folder and `%APPDATA%\Gonzo`
+- **Linux**: the extracted Gonzo folder and `~/.config/gonzo`
+
+## 2. Connect QLC+
+
+1. **OSC input** – In QLC+, *Inputs/Outputs* → Universe 1 → **OSC** line on `127.0.0.1` → enable **Input** (port 7700 for universe 1).
+2. **One button per command** – In the Virtual Console create a button for each command and link it to its function (scene, chaser…).
+3. **Link the button to Gonzo** – Button properties → *External input* → **Auto Detect**, then click the same command in the Gonzo window: QLC+ stores the OSC path (e.g. `/gonzo/rosso`).
+4. **Mode** – Use **Toggle**. For colours put the buttons in a **Solo Frame**: only one colour on at a time.
+
+The OSC paths are the same in both languages (they keep their Italian names, e.g. "gonzo red" sends `/gonzo/rosso`), so one QLC+ workspace works whichever language you choose.
+
+## 3. Using Gonzo
+
+- Speak like this: **"gonzo" + command** (e.g. "gonzo scene two").
+- **Language**: choose Italiano or English from the menu at the top. The switch is immediate.
+- **Who speaks**: usually the drummer, with a headset connected to the computer.
+- **Microphone**: choose it from the menu at the top. A headset or a mic close to the mouth works best: the computer's built-in mic hears too much of the band.
+- **Gate**: with the band playing and nobody talking, click on the level bar slightly to the right of where it reaches. The bar turns grey when the gate is closed, green when it listens.
+- **Commands**: green in the list = executed, yellow = discarded because uncertain, grey = phrases with no command.
+- **Pause** blocks only the voice; clicks and keyboard always work.
+- **Compact** hides the buttons and halves the window, to sit next to QLC+.
+
+English commands included: blackout, lights on, stop all, red, blue, green, white, amber, scene one … scene ten, next, back, strobe, heads on, heads off, slow, fast, laser off, pause, listen.
+
+## 4. Editing the commands
+
+*Edit commands…* (on Mac in the **Edit** menu, `Cmd+,`; on Windows and Linux the **Commands…** button) opens `config.yaml`. Restart Gonzo after editing.
+
+Commands are grouped by language. The same QLC+ button has one phrase per language but **the same OSC path** (see the example in the Italian section above).
+Use common words of the chosen language: words the model doesn't know will never be recognised.
+If commands fire that nobody said, raise `min_confidence`; if commands are missed, lower it.
+
+Where `config.yaml` is:
+- macOS: `~/Library/Application Support/Gonzo/`
+- Windows: `%APPDATA%\Gonzo\`
+- Linux: `~/.config/gonzo/`
+
+The same folder holds `settings.json` (microphone, gate, language, compact view) and `gonzo.log` (useful to see what Gonzo heard).
+
+## License
+
+Copyright © 2026 Leonardo Gon.
+Gonzo is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License v3.0** or later (see [`LICENSE`](LICENSE)). It comes with no warranty.
+Third-party components: see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+QLC+ is an independent project; Gonzo is not affiliated with QLC+.
