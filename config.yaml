@@ -1,8 +1,10 @@
 # Gonzo - voice commands for QLC+  (example configuration)
-# Every command is spoken as:  <wake_word> <say>   e.g. "gonzo rosso"
+# Every command is spoken as:  <wake_word> <say>   e.g. "gonzo rosso" / "gonzo red"
 # 'say' can be a single phrase or a list of alternative phrases.
+# Each language has its own command list; the OSC paths are the same in every
+# language, so one QLC+ workspace works whichever language you choose.
 
-wake_word: gonzo
+language: it        # starting language (you can switch it in the Gonzo window)
 
 osc:
   host: 127.0.0.1
@@ -19,48 +21,96 @@ recognition:
   fast_trigger: false   # true = react before the end of the sentence (faster, less safe)
   gate: 0.0             # noise gate threshold 0..1 (0 = off). Easier: click the level bar in the window
 
-commands:
-  # --- generale
-  - say: spegni tutto
-    osc: /gonzo/blackout
-  - say: accendi tutto
-    osc: /gonzo/accendi
-  - say: ferma tutto
-    osc: /gonzo/stop
+languages:
 
-  # --- colori (pars + barra)
-  - { say: rosso,  osc: /gonzo/rosso }
-  - { say: blu,    osc: /gonzo/blu }
-  - { say: verde,  osc: /gonzo/verde }
-  - { say: bianco, osc: /gonzo/bianco }
-  - { say: ambra,  osc: /gonzo/ambra }
+  # ======================================================== Italiano
+  it:
+    wake_word: gonzo
+    commands:
+      # --- generale
+      - { say: spegni tutto,  osc: /gonzo/blackout }
+      - { say: accendi tutto, osc: /gonzo/accendi }
+      - { say: ferma tutto,   osc: /gonzo/stop }
 
-  # --- scene
-  - { say: scena uno,     osc: /gonzo/scena1 }
-  - { say: scena due,     osc: /gonzo/scena2 }
-  - { say: scena tre,     osc: /gonzo/scena3 }
-  - { say: scena quattro, osc: /gonzo/scena4 }
-  - { say: scena cinque,  osc: /gonzo/scena5 }
-  - { say: scena sei,     osc: /gonzo/scena6 }
-  - { say: scena sette,   osc: /gonzo/scena7 }
-  - { say: scena otto,    osc: /gonzo/scena8 }
-  - { say: scena nove,    osc: /gonzo/scena9 }
-  - { say: scena dieci,   osc: /gonzo/scena10 }
+      # --- colori (pars + barra)
+      - { say: rosso,  osc: /gonzo/rosso }
+      - { say: blu,    osc: /gonzo/blu }
+      - { say: verde,  osc: /gonzo/verde }
+      - { say: bianco, osc: /gonzo/bianco }
+      - { say: ambra,  osc: /gonzo/ambra }
 
-  # --- cue list
-  - { say: avanti,   osc: /gonzo/avanti }
-  - { say: indietro, osc: /gonzo/indietro }
+      # --- scene
+      - { say: scena uno,     osc: /gonzo/scena1 }
+      - { say: scena due,     osc: /gonzo/scena2 }
+      - { say: scena tre,     osc: /gonzo/scena3 }
+      - { say: scena quattro, osc: /gonzo/scena4 }
+      - { say: scena cinque,  osc: /gonzo/scena5 }
+      - { say: scena sei,     osc: /gonzo/scena6 }
+      - { say: scena sette,   osc: /gonzo/scena7 }
+      - { say: scena otto,    osc: /gonzo/scena8 }
+      - { say: scena nove,    osc: /gonzo/scena9 }
+      - { say: scena dieci,   osc: /gonzo/scena10 }
 
-  # --- effetti
-  - { say: strobo,        osc: /gonzo/strobo }       # QLC+ button in toggle mode
-  - { say: teste accese,  osc: /gonzo/teste_on }
-  - { say: teste spente,  osc: /gonzo/teste_off }
-  - { say: lento,         osc: /gonzo/lento }
-  - { say: veloce,        osc: /gonzo/veloce }
+      # --- cue list
+      - { say: avanti,   osc: /gonzo/avanti }
+      - { say: indietro, osc: /gonzo/indietro }
 
-  # --- laser: voice can only switch it OFF (safety)
-  - { say: laser spento,  osc: /gonzo/laser_off }
+      # --- effetti
+      - { say: strobo,        osc: /gonzo/strobo }       # QLC+ button in toggle mode
+      - { say: teste accese,  osc: /gonzo/teste_on }
+      - { say: teste spente,  osc: /gonzo/teste_off }
+      - { say: lento,         osc: /gonzo/lento }
+      - { say: veloce,        osc: /gonzo/veloce }
 
-  # --- controllo app (not sent to QLC+)
-  - { say: pausa,   action: pause }    # app stops reacting
-  - { say: ascolta, action: resume }   # app reacts again
+      # --- laser: la voce può solo spegnerlo (sicurezza)
+      - { say: laser spento,  osc: /gonzo/laser_off }
+
+      # --- controllo dell'app (non inviati a QLC+)
+      - { say: pausa,   action: pause }    # Gonzo smette di reagire alla voce
+      - { say: ascolta, action: resume }   # Gonzo torna a reagire
+
+  # ======================================================== English
+  en:
+    wake_word: gonzo
+    commands:
+      # --- general
+      - { say: blackout,  osc: /gonzo/blackout }
+      - { say: lights on, osc: /gonzo/accendi }
+      - { say: stop all,  osc: /gonzo/stop }
+
+      # --- colours (pars + bar)
+      - { say: red,   osc: /gonzo/rosso }
+      - { say: blue,  osc: /gonzo/blu }
+      - { say: green, osc: /gonzo/verde }
+      - { say: white, osc: /gonzo/bianco }
+      - { say: amber, osc: /gonzo/ambra }
+
+      # --- scenes
+      - { say: scene one,   osc: /gonzo/scena1 }
+      - { say: scene two,   osc: /gonzo/scena2 }
+      - { say: scene three, osc: /gonzo/scena3 }
+      - { say: scene four,  osc: /gonzo/scena4 }
+      - { say: scene five,  osc: /gonzo/scena5 }
+      - { say: scene six,   osc: /gonzo/scena6 }
+      - { say: scene seven, osc: /gonzo/scena7 }
+      - { say: scene eight, osc: /gonzo/scena8 }
+      - { say: scene nine,  osc: /gonzo/scena9 }
+      - { say: scene ten,   osc: /gonzo/scena10 }
+
+      # --- cue list
+      - { say: next, osc: /gonzo/avanti }
+      - { say: back, osc: /gonzo/indietro }
+
+      # --- effects
+      - { say: strobe,    osc: /gonzo/strobo }
+      - { say: heads on,  osc: /gonzo/teste_on }
+      - { say: heads off, osc: /gonzo/teste_off }
+      - { say: slow,      osc: /gonzo/lento }
+      - { say: fast,      osc: /gonzo/veloce }
+
+      # --- laser: voice can only switch it OFF (safety)
+      - { say: laser off, osc: /gonzo/laser_off }
+
+      # --- app control (not sent to QLC+)
+      - { say: pause,  action: pause }
+      - { say: listen, action: resume }

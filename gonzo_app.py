@@ -46,6 +46,19 @@ def set_dock_identity():
 
 
 _menu_target = None     # keeps the menu handler alive
+_menu_item = None
+MENU_TITLE = {"it": "Modifica comandi…", "en": "Edit commands…"}
+
+
+def set_menu_language(code):
+    """Retitle the Edit-menu item when the language changes (macOS)."""
+    if _menu_item is None:
+        return
+    try:
+        from PyObjCTools import AppHelper
+        AppHelper.callAfter(_menu_item.setTitle_, MENU_TITLE.get(code, MENU_TITLE["en"]))
+    except Exception as e:
+        print(f"menu title not changed: {e}", flush=True)
 
 
 def add_edit_menu_item(app):
@@ -64,7 +77,7 @@ def add_edit_menu_item(app):
                     print(f"open config failed: {e}", flush=True)
 
         def install():
-            global _menu_target
+            global _menu_target, _menu_item
             try:
                 main_menu = NSApplication.sharedApplication().mainMenu()
                 if main_menu is None:
@@ -84,9 +97,10 @@ def add_edit_menu_item(app):
                     edit.addItem_(NSMenuItem.separatorItem())
                 _menu_target = GonzoMenuTarget.alloc().init()
                 item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-                    "Modifica comandi…", "openConfig:", ",")
+                    MENU_TITLE.get(app.lang, MENU_TITLE["en"]), "openConfig:", ",")
                 item.setTarget_(_menu_target)
                 edit.addItem_(item)
+                _menu_item = item
                 app.menu_ok = True
             except Exception as e:
                 print(f"menu item not added: {e}", flush=True)
@@ -161,6 +175,9 @@ def main():
                                        background_color="#0e0f12")
 
         def hook(kind, value):
+            if kind == "lang":
+                set_menu_language(value)
+                return
             # "Compatta": halve the window width (left edge stays), "Espandi": restore it
             if kind != "compact":
                 return

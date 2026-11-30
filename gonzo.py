@@ -5,9 +5,11 @@
 # of the GNU General Public License as published by the Free Software Foundation, either
 # version 3 of the License, or (at your option) any later version. See LICENSE.
 """
-Gonzo - offline voice control for QLC+ via OSC (macOS).
+Gonzo - offline voice control for QLC+ via OSC (macOS, Windows, Linux).
 
-Say "gonzo <command>" (e.g. "gonzo rosso", "gonzo scena tre").
+Say "gonzo <command>" (e.g. "gonzo rosso", "gonzo red"). Several languages, each with
+its own Vosk model and its own command list in config.yaml; the OSC paths are shared,
+so the same QLC+ workspace works in every language.
 The phrase is matched against config.yaml and the mapped OSC message is
 sent to QLC+, where a Virtual Console button is bound to that OSC path.
 
@@ -37,7 +39,7 @@ from urllib.parse import parse_qs, urlparse
 import yaml
 from pythonosc.udp_client import SimpleUDPClient
 
-VERSION = "1.7.1"
+VERSION = "1.8.0"
 FROZEN = getattr(sys, "frozen", False)          # True inside the packaged app
 # read-only resources (ui.html, model, default config)
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -80,6 +82,69 @@ def default_config_path():
         USER_DIR.mkdir(parents=True, exist_ok=True)
         shutil.copy(BASE / "config.yaml", cfg)      # first run: start from the example
     return cfg
+
+def load_config(path):
+    """Reads config.yaml. Commands are grouped by language under 'languages'.
+    Older configs (one Italian command list at the top level) still work, and
+    languages missing from the user's file are taken from the bundled example."""
+    with open(path, encoding="utf-8") as f:
+        cfg = yaml.safe_load(f) or {}
+    langs = dict(cfg.get("languages") or {})
+    if not langs and "commands" in cfg:         # format before 1.8: Italian only
+        langs = {"it": {"wake_word": cfg.get("wake_word", "gonzo"),
+                        "commands": cfg["commands"]}}
+    example = BASE / "config.yaml"
+    try:
+        if Path(path).resolve() != example.resolve():
+            with open(example, encoding="utf-8") as f:
+                for code, spec in ((yaml.safe_load(f) or {}).get("languages") or {}).items():
+                    langs.setdefault(code, spec)
+    except OSError:
+        pass
+    if not langs:
+        raise ValueError("config.yaml has no commands")
+    cfg["languages"] = langs
+    return cfg
+
+
+LANG_NAMES = {"it": "Italiano", "en": "English", "de": "Deutsch", "fr": "Français",
+              "es": "Español", "pt": "Português"}
+
+# texts shown in the window (the terminal log stays in English)
+MSG = {
+    "started": {"it": "Gonzo {v} avviato - OSC verso {t}", "en": "Gonzo {v} started - OSC to {t}"},
+    "listening": {"it": "In ascolto ({lang}) - microfono: {mic}",
+                  "en": "Listening ({lang}) - microphone: {mic}"},
+    "paused": {"it": "PAUSA ({src})", "en": "PAUSED ({src})"},
+    "resumed": {"it": "ASCOLTO ({src})", "en": "LISTENING ({src})"},
+    "cfg_opened": {"it": "config.yaml aperto - riavvia Gonzo dopo le modifiche",
+                   "en": "config.yaml opened - restart Gonzo after editing"},
+    "ign_paused": {"it": "in pausa", "en": "paused"},
+    "ign_repeat": {"it": "ripetuto troppo presto", "en": "repeated too soon"},
+    "no_audio": {"it": "Audio non disponibile ({e}){hint}", "en": "Audio not available ({e}){hint}"},
+    "hint_portaudio": {"it": " - installa la libreria audio: sudo apt install libportaudio2",
+                       "en": " - install the audio library: sudo apt install libportaudio2"},
+    "no_vosk": {"it": "Riconoscimento vocale (Vosk) non disponibile: {e}",
+                "en": "Speech recognition (Vosk) not available: {e}"},
+    "no_model": {"it": "Modello vocale {lang} non trovato in {p}",
+                 "en": "Speech model {lang} not found in {p}"},
+    "bad_model": {"it": "Modello vocale non valido in {p}: {e}",
+                  "en": "Invalid speech model in {p}: {e}"},
+    "loading_model": {"it": "Carico il modello vocale {lang}…", "en": "Loading the {lang} speech model…"},
+    "missing_words": {"it": "Parole che il modello {lang} non conosce (non verranno riconosciute): {w}",
+                      "en": "Words the {lang} model does not know (they will not be recognized): {w}"},
+    "mic_unavailable": {"it": "Microfono non disponibile ({e}). Scegline un altro o premi ↻.",
+                        "en": "Microphone not available ({e}). Choose another one or press ↻."},
+    "no_audio_from": {"it": "Nessun audio da '{mic}' - riprovo", "en": "No audio from '{mic}' - retrying"},
+    "mic_not_found": {"it": "Microfono '{mic}' non trovato - uso quello predefinito del sistema",
+                      "en": "Microphone '{mic}' not found - using the system default"},
+    "keyboard": {"it": "Solo tastiera / clic (microfono spento)",
+                 "en": "Keyboard / click only (microphone off)"},
+    "lang_set": {"it": "Lingua: {name} - di' \"{wake} …\"", "en": "Language: {name} - say \"{wake} …\""},
+    "lang_error": {"it": "Lingua {name}: errore nei comandi del config ({e})",
+                   "en": "Language {name}: error in the config commands ({e})"},
+}
+
 
 # ---------------------------------------------------------------- output
 C = {"ok": "\033[92m", "warn": "\033[93m", "err": "\033[91m",
@@ -185,7 +250,12 @@ class OscOut:
 # ---------------------------------------------------------------- controller
 class Gonzo:
     def __init__(self, cfg, osc, bus):
-        self.cmds = Commands(cfg)
+        self.languages = cfg["languages"]
+        self.settings = load_settings()
+        lang = self.settings.get("language") or cfg.get("language") or "it"
+        self.lang = lang if lang in self.languages else next(iter(self.languages))
+        self.cmds = Commands(self.languages[self.lang])
+        self.model_override = None      # (language, folder) from --model
         r = cfg.get("recognition", {}) or {}
         self.min_conf = float(r.get("min_confidence", 0.6))
         self.cooldown = float(r.get("cooldown_s", 1.0))
@@ -198,7 +268,6 @@ class Gonzo:
         self.mic_name = ""
         self.level = 0.0
         self.config_path = ""
-        self.settings = load_settings()
         self.compact = bool(self.settings.get("compact", False))
         self.mic_choice = None          # None = system default, or device name / number
         self.devices = []               # input device names (for the UI)
@@ -211,10 +280,59 @@ class Gonzo:
         self.last = {}
         self.lock = threading.Lock()
 
+    # -- texts for the window, in the current language
+    def t(self, key, **kw):
+        m = MSG.get(key, {})
+        return (m.get(self.lang) or m.get("en") or key).format(**kw)
+
+    def lang_name(self, code):
+        spec = self.languages.get(code) or {}
+        return spec.get("name") or LANG_NAMES.get(code, code)
+
+    def set_language(self, code):
+        if code not in self.languages or code == self.lang:
+            return
+        try:
+            cmds = Commands(self.languages[code])
+        except (ValueError, KeyError, TypeError) as e:
+            msg = MSG["lang_error"].get(code, MSG["lang_error"]["en"]).format(
+                name=self.lang_name(code), e=e)
+            log(msg, "err")
+            self.bus.emit("error", msg=msg)
+            return
+        with self.lock:
+            self.lang, self.cmds = code, cmds
+            self.last = {}
+        self.settings["language"] = code
+        save_settings(self.settings)
+        log(f"language: {code}", "info")
+        self.bus.emit("status", msg=self.t("lang_set", name=self.lang_name(code), wake=cmds.wake))
+        self.mic_restart.set()                  # reload model + grammar
+        if self.ui_hook:
+            self.ui_hook("lang", code)
+
+    def model_path(self, code):
+        spec = self.languages.get(code) or {}
+        cands = []
+        if self.model_override and self.model_override[0] == code:
+            cands.append(Path(self.model_override[1]).expanduser())
+        if spec.get("model"):
+            p = Path(spec["model"]).expanduser()
+            cands.append(p if p.is_absolute() else BASE / p)
+        cands.append(BASE / "models" / code)
+        if code == "it":
+            cands.append(BASE / "model")        # layout before 1.8
+        for p in cands:
+            if p.is_dir():
+                return p
+        return cands[0]
+
     # -- state for the UI
     def state(self):
         return {
             "version": VERSION, "wake": self.cmds.wake, "paused": self.paused,
+            "lang": self.lang,
+            "languages": [{"code": c, "name": self.lang_name(c)} for c in self.languages],
             "status": self.status, "mic": self.mic_name, "level": round(self.level, 3),
             "osc_target": self.osc.target, "min_conf": self.min_conf,
             "config": self.config_path,
@@ -239,7 +357,7 @@ class Gonzo:
             subprocess.Popen(["notepad.exe", self.config_path])        # Notepad
         else:
             subprocess.Popen(["xdg-open", self.config_path])           # default editor
-        self.bus.emit("status", msg="config.yaml aperto - riavvia Gonzo dopo le modifiche")
+        self.bus.emit("status", msg=self.t("cfg_opened"))
 
     def set_gate(self, value):
         try:
@@ -262,10 +380,10 @@ class Gonzo:
             self.paused = value
         if value:
             log(f"PAUSED - voice commands ignored  [{source}]", "warn")
-            self.bus.emit("status", msg=f"PAUSA ({source})")
+            self.bus.emit("status", msg=self.t("paused", src=source))
         else:
             log(f"LISTENING  [{source}]", "ok")
-            self.bus.emit("status", msg=f"ASCOLTO ({source})")
+            self.bus.emit("status", msg=self.t("resumed", src=source))
 
     # -- execute a matched command
     def execute(self, phrase, cmd, source):
@@ -277,12 +395,12 @@ class Gonzo:
         with self.lock:
             if self.paused and source.startswith("voice"):
                 log(f"[paused] ignored: {phrase}", "dim")
-                self.bus.emit("ignored", phrase=phrase, source=source, msg="in pausa")
+                self.bus.emit("ignored", phrase=phrase, source=source, msg=self.t("ign_paused"))
                 return
             now = time.monotonic()
             if now - self.last.get(phrase, 0.0) < self.cooldown:
                 log(f"[cooldown] ignored: {phrase}", "dim")
-                self.bus.emit("ignored", phrase=phrase, source=source, msg="ripetuto troppo presto")
+                self.bus.emit("ignored", phrase=phrase, source=source, msg=self.t("ign_repeat"))
                 return
             self.last[phrase] = now
         self.osc.fire(cmd)
@@ -332,44 +450,60 @@ class Gonzo:
                 log(f"unknown command: '{t}'", "warn")
         self.running = False
 
+    # -- speech model for one language
+    def _load_model(self, Model, code):
+        name, p = self.lang_name(code), self.model_path(code)
+        if not p.is_dir():
+            msg = self.t("no_model", lang=name, p=p)
+            log(msg, "err")
+            self.bus.emit("error", msg=msg)
+            return None
+        self.status = "starting"
+        self.bus.emit("status", msg=self.t("loading_model", lang=name))
+        log(f"loading model {p}", "info")
+        try:
+            model = Model(str(p))
+        except Exception as e:
+            msg = self.t("bad_model", p=p, e=e)
+            log(msg, "err")
+            self.bus.emit("error", msg=msg)
+            return None
+        if hasattr(model, "vosk_model_find_word"):
+            missing = [w for w in self.cmds.vocabulary() if model.vosk_model_find_word(w) == -1]
+            if missing:
+                msg = self.t("missing_words", lang=name, w=", ".join(missing))
+                log(msg, "warn")
+                self.bus.emit("error", msg=msg)
+        return model
+
     # -- microphone loop
-    def run_mic(self, model_path, device, samplerate, ignore_missing):
+    def run_mic(self, device, samplerate):
         try:
             import sounddevice as sd
         except Exception as e:          # e.g. Linux without the PortAudio library
-            hint = (" - installa la libreria audio: sudo apt install libportaudio2"
-                    if sys.platform.startswith("linux") else "")
-            self.fail(f"Audio non disponibile ({e}){hint}")
+            hint = self.t("hint_portaudio") if sys.platform.startswith("linux") else ""
+            self.fail(self.t("no_audio", e=e, hint=hint))
         try:
             from vosk import KaldiRecognizer, Model, SetLogLevel
         except Exception as e:
-            self.fail(f"Riconoscimento vocale (Vosk) non disponibile: {e}")
-
+            self.fail(self.t("no_vosk", e=e))
         SetLogLevel(-1)
-        if not Path(model_path).is_dir():
-            self.fail(f"Vosk model not found at {model_path} - run ./setup.sh")
-        try:
-            model = Model(str(model_path))
-        except Exception as e:
-            self.fail(f"Modello vocale non valido in {model_path}: {e}")
-
-        if hasattr(model, "vosk_model_find_word"):
-            missing = [w for w in self.cmds.vocabulary() if model.vosk_model_find_word(w) == -1]
-        else:
-            missing = []
-            log("vocabulary check not available in this vosk version - skipped", "dim")
-        if missing:
-            msg = ("Words NOT in the model vocabulary (would never be recognized): "
-                   + ", ".join(missing))
-            log(msg, "err")
-            self.bus.emit("error", msg=msg)
-            if not ignore_missing:
-                self.fail("Change them in config.yaml (or run with --ignore-missing).")
+        models = {}                     # language -> loaded model (kept for quick switching)
 
         self.mic_choice = device
         first = True
         while self.running:
             self.mic_restart.clear()
+            code = self.lang
+            if code not in models:
+                model = self._load_model(Model, code)
+                if model is None:               # wait for another language / restart
+                    self.status, self.level = "error", 0.0
+                    while self.running and not self.mic_restart.wait(0.5):
+                        pass
+                    continue
+                models[code] = model
+            model = models[code]
             if not first:                       # re-scan devices (headset plugged in later...)
                 try:
                     sd._terminate()
@@ -403,7 +537,7 @@ class Gonzo:
                 stream.start()
             except Exception as e:
                 self.status, self.mic_name, self.level = "error", "", 0.0
-                msg = f"Microfono non disponibile ({e}). Scegline un altro o premi ↻."
+                msg = self.t("mic_unavailable", e=e)
                 log(msg, "err")
                 self.bus.emit("error", msg=msg)
                 while self.running and not self.mic_restart.wait(0.5):
@@ -415,7 +549,8 @@ class Gonzo:
                 self.status = "listening"
                 log(f"Mic: {self.mic_name} @ {sr} Hz", "info")
                 log(f"LISTENING - say '{self.cmds.wake} <command>'", "ok")
-                self.bus.emit("status", msg=f"In ascolto - microfono: {self.mic_name}")
+                self.bus.emit("status", msg=self.t("listening", lang=self.lang_name(code),
+                                                   mic=self.mic_name))
                 silent = 0.0
                 pre = deque(maxlen=3)           # gate pre-roll: last 0.3 s before it opens
                 hold_until = 0.0                # gate stays open 0.7 s after the last loud block
@@ -425,7 +560,7 @@ class Gonzo:
                     except queue.Empty:
                         silent += 0.5
                         if silent >= 3.0:       # device unplugged / stream died
-                            msg = f"Nessun audio da '{self.mic_name}' - riprovo"
+                            msg = self.t("no_audio_from", mic=self.mic_name)
                             log(msg, "warn")
                             self.bus.emit("error", msg=msg)
                             time.sleep(1.0)
@@ -470,7 +605,7 @@ class Gonzo:
         for i, n in inputs:
             if str(c).lower() in n.lower():
                 return i
-        msg = f"Microfono '{c}' non trovato - uso quello predefinito del Mac"
+        msg = self.t("mic_not_found", mic=c)
         log(msg, "warn")
         self.bus.emit("error", msg=msg)
         return None
@@ -542,6 +677,8 @@ def start_ui(app, port, open_browser):
                 app.set_mic(body.get("device"))
             elif u.path == "/api/rescan":
                 app.mic_restart.set()
+            elif u.path == "/api/lang":
+                app.set_language(body.get("code"))
             elif u.path == "/api/gate":
                 app.set_gate(body.get("value"))
             elif u.path == "/api/compact":
@@ -576,7 +713,8 @@ def main(argv=None, embedded=False, holder=None):
     holder = holder if holder is not None else {}
     ap = argparse.ArgumentParser(description=f"Gonzo {VERSION} - voice control for QLC+ via OSC")
     ap.add_argument("--config", default=None)
-    ap.add_argument("--model", default=str(BASE / "model"), help="Vosk model folder")
+    ap.add_argument("--model", default=None, help="Vosk model folder for the starting language")
+    ap.add_argument("--lang", default=None, help="language to start with (it, en, ...)")
     ap.add_argument("--device", default=None, help="input device number or name")
     ap.add_argument("--list-devices", action="store_true", help="list audio devices and exit")
     ap.add_argument("--dry-run", action="store_true", help="do not send OSC, only print")
@@ -595,8 +733,7 @@ def main(argv=None, embedded=False, holder=None):
         return
 
     config_path = Path(args.config) if args.config else default_config_path()
-    with open(config_path, encoding="utf-8") as f:
-        cfg = yaml.safe_load(f)
+    cfg = load_config(config_path)
 
     o = cfg.get("osc", {}) or {}
     osc = OscOut(o.get("host", "127.0.0.1"), int(o.get("port", 7700)),
@@ -604,6 +741,10 @@ def main(argv=None, embedded=False, holder=None):
     bus = EventBus()
     app = Gonzo(cfg, osc, bus)
     app.config_path = str(config_path)
+    if args.lang:
+        app.set_language(args.lang)
+    if args.model:
+        app.model_override = (app.lang, args.model)
     holder["app"] = app
 
     if args.print_grammar:
@@ -614,7 +755,7 @@ def main(argv=None, embedded=False, holder=None):
 
     log(f"Gonzo {VERSION} - {len(app.cmds.by_phrase)} phrases loaded, "
         f"OSC target: {osc.target}", "info")
-    bus.emit("status", msg=f"Gonzo {VERSION} avviato - OSC verso {osc.target}")
+    bus.emit("status", msg=app.t("started", v=VERSION, t=osc.target))
 
     ui = cfg.get("ui", {}) or {}
     holder["url"] = None
@@ -630,7 +771,7 @@ def main(argv=None, embedded=False, holder=None):
         if args.no_mic:
             app.status = "keyboard"
             log("Keyboard mode - type a command (e.g. 'rosso'), q to quit", "ok")
-            bus.emit("status", msg="Solo tastiera / click (microfono spento)")
+            bus.emit("status", msg=app.t("keyboard"))
             while app.running:
                 time.sleep(0.2)
         else:
@@ -640,7 +781,7 @@ def main(argv=None, embedded=False, holder=None):
                       else app.settings.get("mic", a.get("device")))
             if isinstance(device, str) and device.isdigit():
                 device = int(device)
-            app.run_mic(args.model, device, a.get("samplerate"), args.ignore_missing)
+            app.run_mic(device, a.get("samplerate"))
     except KeyboardInterrupt:
         pass
     except SystemExit:

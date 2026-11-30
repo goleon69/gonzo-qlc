@@ -1,5 +1,5 @@
 # PyInstaller recipe for the Gonzo app (macOS .app, Windows .exe folder, Linux folder).
-# Used by .github/workflows/build.yml - needs the speech model in ./model
+# Used by .github/workflows/build.yml - needs the speech models in ./models/<language>
 import re
 import sys
 
@@ -8,7 +8,7 @@ from PyInstaller.utils.hooks import collect_all
 VERSION = re.search(r'VERSION = "([^"]+)"', open("gonzo.py", encoding="utf-8").read()).group(1)
 MAC, WIN = sys.platform == "darwin", sys.platform == "win32"
 
-datas = [("ui.html", "."), ("config.yaml", "."), ("icon.png", "."), ("model", "model"),
+datas = [("ui.html", "."), ("config.yaml", "."), ("icon.png", "."), ("models", "models"),
          ("LICENSE", "."), ("THIRD_PARTY_NOTICES.md", ".")]
 binaries = []
 hiddenimports = ["gonzo", "cffi", "_cffi_backend"]

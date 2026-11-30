@@ -5,15 +5,15 @@
 **Gonzo** permette di comandare le luci di [QLC+](https://www.qlcplus.org/) con la voce, durante le prove e sul palco.
 Dici **"gonzo rosso"**, **"gonzo scena tre"**, **"gonzo spegni tutto"** e Gonzo preme il pulsante giusto della Virtual Console di QLC+.
 
-Di solito i comandi li dà **il batterista**, con un headset: ha le mani occupate ma la voce libera, e vede tutto il palco.
+Di solito i comandi li dà **il batterista**, con un headset.
 
 - **Offline**: il riconoscimento vocale ([Vosk](https://alphacephei.com/vosk/)) gira sul computer, senza internet.
-- **In italiano**, con parola d'attivazione ("gonzo") e un elenco chiuso di comandi: meno falsi comandi con la band che suona.
+- **In italiano e in inglese**, con parola d'attivazione ("gonzo") e un elenco chiuso di comandi: meno falsi comandi con la band che suona. La lingua si cambia dalla finestra.
 - **Gate regolabile**: sotto la soglia Gonzo non ascolta.
 - **Finestra di controllo**: microfono, livello, ultimo comando, lista dei comandi ricevuti e pulsanti per inviarli con un clic. Modalità compatta per affiancarla a QLC+.
 - **macOS, Windows e Linux**. Gratuito e open source (GPL-3.0).
 
-> *English: Gonzo is a free, offline voice-control app for QLC+. Say "gonzo &lt;command&gt;" and it triggers QLC+ Virtual Console buttons via OSC. Italian commands for now; English is planned.*
+> *English: Gonzo is a free, offline voice-control app for QLC+. Say "gonzo &lt;command&gt;" (e.g. "gonzo red", "gonzo scene three") and it triggers QLC+ Virtual Console buttons via OSC. Voice commands in English and Italian: pick the language from the menu at the top of the window. The same QLC+ workspace works in both languages.*
 
 Creato da Leonardo Gon per il light show della sua band.
 
@@ -79,7 +79,8 @@ Gonzo non installa nulla nel sistema: basta cancellare l'app e la cartella delle
 <p align="center"><img src="screenshot-gonzo-qlc.png" alt="QLC+ e Gonzo affiancati"></p>
 <p align="center"><em>QLC+ a sinistra e Gonzo in versione compatta a destra: "gonzo rosso" ha acceso le luci rosse.</em></p>
 
-- Parla così: **"gonzo" + comando** (es. "gonzo scena due").
+- Parla così: **"gonzo" + comando** (es. "gonzo scena due", in inglese "gonzo scene two").
+- **Lingua**: scegli Italiano o English dal menu in alto. Il cambio è immediato; i comandi inglesi mandano gli stessi messaggi OSC di quelli italiani, quindi in QLC+ non cambia nulla.
 - **Chi parla**: di solito il batterista, con un headset collegato al computer.
 - **Microfono**: sceglilo dal menu in alto. Meglio un headset o un microfono vicino alla bocca: il microfono interno del computer sente troppo la band.
 - **Gate**: con la band che suona e nessuno che parla, clicca sulla barra del livello poco più a destra di dove arriva. La barra diventa grigia quando il gate è chiuso, verde quando ascolta.
@@ -93,14 +94,25 @@ Gonzo non installa nulla nel sistema: basta cancellare l'app e la cartella delle
 
 *Modifica comandi…* (su Mac nel menu **Edit**, `Cmd+,`; su Windows e Linux il pulsante **Comandi…**) apre `config.yaml`. Dopo le modifiche riavvia Gonzo.
 
+I comandi sono divisi per lingua. Lo stesso pulsante di QLC+ ha una frase per ogni lingua ma **lo stesso percorso OSC**:
 ```yaml
-commands:
-  - { say: rosso,      osc: /gonzo/rosso }
-  - { say: scena tre,  osc: /gonzo/scena3 }
-  - say: [stop, ferma tutto]        # più frasi per lo stesso comando
-    osc: /gonzo/stop
+language: it                        # lingua all'avvio
+languages:
+  it:
+    wake_word: gonzo
+    commands:
+      - { say: rosso,      osc: /gonzo/rosso }
+      - { say: scena tre,  osc: /gonzo/scena3 }
+      - say: [stop, ferma tutto]    # più frasi per lo stesso comando
+        osc: /gonzo/stop
+  en:
+    wake_word: gonzo
+    commands:
+      - { say: red,          osc: /gonzo/rosso }
+      - { say: scene three,  osc: /gonzo/scena3 }
+      - { say: stop all,     osc: /gonzo/stop }
 ```
-Usa parole italiane comuni: le parole che il modello non conosce non verranno mai riconosciute.
+Usa parole comuni della lingua scelta: le parole che il modello non conosce non verranno mai riconosciute.
 Se partono comandi non detti alza `min_confidence`; se ne perde, abbassalo.
 
 Dove si trova `config.yaml`:

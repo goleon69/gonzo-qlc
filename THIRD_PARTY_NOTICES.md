@@ -7,6 +7,7 @@ The packaged apps include the following third-party components, each under its o
 |---|---|---|
 | [Vosk](https://github.com/alphacep/vosk-api) (Alpha Cephei) | offline speech recognition | Apache-2.0 |
 | [vosk-model-small-it-0.22](https://alphacephei.com/vosk/models) (Alpha Cephei) | Italian speech model | Apache-2.0 |
+| [vosk-model-small-en-us-0.15](https://alphacephei.com/vosk/models) (Alpha Cephei) | English speech model | Apache-2.0 |
 | [python-osc](https://github.com/attwad/python-osc) | sends OSC messages to QLC+ | Unlicense (public domain) |
 | [PyYAML](https://github.com/yaml/pyyaml) | reads `config.yaml` | MIT |
 | [python-sounddevice](https://github.com/spatialaudio/python-sounddevice) | microphone input | MIT |

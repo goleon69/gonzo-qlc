@@ -66,8 +66,10 @@
   select.missing { border-color: var(--red); }
   header { gap: 12px; }
   @media (max-width: 1340px) { #oscbox { display: none; } }
-  select { max-width: 170px; }
-  .meter { width: 100px; }
+  select { max-width: 150px; }
+  #langsel { max-width: 110px; }
+  .meter { width: 80px; }
+  header { gap: 10px; }
   header button#cfgbtn { white-space: nowrap; }
   header button { padding: 6px 11px; font-size: 14px; }
   header button.mini { padding: 3px 8px; font-size: 13px; }
@@ -81,47 +83,107 @@
 </style>
 </head>
 <body>
-<div id="offline">Gonzo non è in esecuzione. Avvialo e ricarica la pagina.</div>
+<div id="offline" data-i18n="offline">Gonzo non è in esecuzione. Avvialo e ricarica la pagina.</div>
 <header>
   <img src="/icon.png" alt="" class="logo"><h1>GONZO</h1><span class="ver" id="ver">v?</span>
   <span class="pill" id="status">…</span>
+  <select id="langsel" data-i18n-title="t_lang"></select>
   <span class="meta" id="micbox">Mic:
-    <select id="micsel" title="microfono usato da Gonzo"></select>
-    <button id="rescanbtn" class="mini" title="rileva di nuovo i microfoni collegati">↻</button>
+    <select id="micsel" data-i18n-title="t_mic"></select>
+    <button id="rescanbtn" class="mini" data-i18n-title="t_rescan">↻</button>
   </span>
-  <div class="meter" id="meter" title="livello microfono - clic per impostare la soglia del gate"><i id="lvl"></i><b id="thr"></b></div>
-  <button id="gatebtn" class="mini" title="gate: sotto la soglia Gonzo non ascolta">Gate: off</button>
+  <div class="meter" id="meter" data-i18n-title="t_meter"><i id="lvl"></i><b id="thr"></b></div>
+  <button id="gatebtn" class="mini" data-i18n-title="t_gate">Gate: off</button>
   <span class="meta" id="oscbox">OSC: <span id="osc">-</span></span>
   <span class="spacer"></span>
-  <button id="compactbtn" title="nasconde i pulsanti dei comandi e dimezza la finestra">Compatta</button>
-  <button id="cfgbtn" title="apre config.yaml nell'editor di testo">Comandi…</button>
+  <button id="compactbtn" data-i18n-title="t_compact">Compatta</button>
+  <button id="cfgbtn" data-i18n="commands_btn" data-i18n-title="t_cfg">Comandi…</button>
   <button id="pausebtn" class="warn">Pausa</button>
-  <button id="quitbtn" class="danger">Esci</button>
+  <button id="quitbtn" class="danger" data-i18n="quit">Esci</button>
 </header>
 <main>
   <div>
     <section style="margin-bottom:16px">
-      <h2>Ultimo comando</h2>
+      <h2 data-i18n="last">Ultimo comando</h2>
       <div id="last">—</div>
       <div id="lastosc"></div>
     </section>
     <section>
-      <h2>Comandi ricevuti
+      <h2><span data-i18n="received">Comandi ricevuti</span>
         <span>
-          <label class="f"><input type="checkbox" id="showall" checked> mostra anche scartati</label>
-          <button id="clearbtn" style="padding:3px 10px;margin-left:8px">Pulisci</button>
+          <label class="f"><input type="checkbox" id="showall" checked> <span data-i18n="showall">mostra anche scartati</span></label>
+          <button id="clearbtn" style="padding:3px 10px;margin-left:8px" data-i18n="clear">Pulisci</button>
         </span>
       </h2>
       <ul id="log"></ul>
     </section>
   </div>
   <section id="cmdpanel">
-    <h2>Comandi (clic per inviare) <span class="meta" id="wake"></span></h2>
+    <h2><span data-i18n="cmds">Comandi (clic per inviare)</span> <span class="meta" id="wake"></span></h2>
     <div class="grid" id="cmds"></div>
   </section>
 </main>
 <script>
-let lastId = 0, paused = false, built = false, compact = false, micKey = "", gate = 0;
+let lastId = 0, paused = false, compact = false, micKey = "", gate = 0;
+let L = "it", cmdKey = "", langKey = "";
+
+const I18N = {
+  it: {
+    offline: "Gonzo non è in esecuzione. Avvialo e ricarica la pagina.",
+    last: "Ultimo comando", received: "Comandi ricevuti", showall: "mostra anche scartati",
+    clear: "Pulisci", cmds: "Comandi (clic per inviare)", say: "di'",
+    commands_btn: "Comandi…", quit: "Esci", quit_again: "Clic di nuovo per uscire", quitting: "Chiusura…",
+    compact: "Compatta", expand: "Espandi", pause: "Pausa", resume: "Riprendi ascolto",
+    listening: "IN ASCOLTO", paused: "PAUSA", keyboard: "SOLO TASTIERA", starting: "AVVIO…", error: "ERRORE",
+    sys_default: "Predefinito di sistema", not_connected: "non collegato", in_use: "In uso", none: "nessuno",
+    uncertain: "incerto", discarded: "scartato", heard: "sentito", no_cmd: "nessun comando",
+    t_lang: "lingua dei comandi vocali", t_mic: "microfono usato da Gonzo",
+    t_rescan: "rileva di nuovo i microfoni collegati",
+    t_meter: "livello microfono - clic per impostare la soglia del gate",
+    t_gate: "gate: sotto la soglia Gonzo non ascolta",
+    t_compact: "nasconde i pulsanti dei comandi e dimezza la finestra",
+    t_cfg: "apre config.yaml nell'editor di testo",
+  },
+  en: {
+    offline: "Gonzo is not running. Start it and reload the page.",
+    last: "Last command", received: "Received commands", showall: "show discarded too",
+    clear: "Clear", cmds: "Commands (click to send)", say: "say",
+    commands_btn: "Commands…", quit: "Quit", quit_again: "Click again to quit", quitting: "Closing…",
+    compact: "Compact", expand: "Expand", pause: "Pause", resume: "Resume listening",
+    listening: "LISTENING", paused: "PAUSED", keyboard: "KEYBOARD ONLY", starting: "STARTING…", error: "ERROR",
+    sys_default: "System default", not_connected: "not connected", in_use: "In use", none: "none",
+    uncertain: "uncertain", discarded: "discarded", heard: "heard", no_cmd: "no command",
+    t_lang: "language of the voice commands", t_mic: "microphone used by Gonzo",
+    t_rescan: "detect connected microphones again",
+    t_meter: "microphone level - click to set the gate threshold",
+    t_gate: "gate: below the threshold Gonzo does not listen",
+    t_compact: "hides the command buttons and halves the window",
+    t_cfg: "opens config.yaml in the text editor",
+  },
+};
+const t = k => (I18N[L] && I18N[L][k]) || I18N.en[k] || k;
+
+function applyLang() {
+  document.documentElement.lang = L;
+  for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll("[data-i18n-title]")) el.title = t(el.dataset.i18nTitle);
+  micKey = "";                                 // rebuild the microphone menu texts
+}
+
+function updateLangs(s) {
+  const key = JSON.stringify([s.languages, s.lang]);
+  if (key === langKey) return;
+  langKey = key;
+  const sel = $("langsel");
+  sel.innerHTML = "";
+  for (const l of s.languages || []) {
+    const o = document.createElement("option");
+    o.value = l.code; o.textContent = l.name; sel.appendChild(o);
+  }
+  sel.value = s.lang;
+  sel.style.display = (s.languages || []).length > 1 ? "" : "none";
+  if (s.lang !== L) { L = s.lang; applyLang(); }
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const post = (url, body) => fetch(url, {method: "POST", headers: {"Content-Type": "application/json"},
@@ -130,9 +192,9 @@ const post = (url, body) => fetch(url, {method: "POST", headers: {"Content-Type"
 function describe(e) {
   switch (e.type) {
     case "fire":    return [e.phrase, e.osc];
-    case "lowconf": return [`${e.phrase} (incerto ${e.conf})`, "scartato"];
+    case "lowconf": return [`${e.phrase} (${t("uncertain")} ${e.conf})`, t("discarded")];
     case "ignored": return [e.phrase, e.msg];
-    case "heard":   return [`sentito: "${e.msg}"`, "nessun comando"];
+    case "heard":   return [`${t("heard")}: "${e.msg}"`, t("no_cmd")];
     default:        return [e.msg, ""];
   }
 }
@@ -154,15 +216,18 @@ function addEvent(e) {
 }
 
 function buildCommands(s) {
-  $("wake").textContent = `di' "${s.wake} …"`;
+  const key = JSON.stringify([L, s.wake, s.commands]);
+  if (key === cmdKey) return;
+  cmdKey = key;
+  $("wake").textContent = `${t("say")} "${s.wake} …"`;
   $("cmds").innerHTML = "";
   for (const c of s.commands) {
     const b = document.createElement("button");
-    b.innerHTML = `${esc(c.say)}<small>${esc(c.osc || c.action)}</small>`;
+    b.textContent = c.say;                     // OSC address in the tooltip only
+    b.title = c.osc ? `OSC ${c.osc}` : c.action;
     b.onclick = () => post("/api/fire", {say: c.say});
     $("cmds").appendChild(b);
   }
-  built = true;
 }
 
 function updateMics(s) {
@@ -178,12 +243,12 @@ function updateMics(s) {
     const o = document.createElement("option");
     o.value = value; o.textContent = label; sel.appendChild(o);
   };
-  add("", "Predefinito del Mac" + (!s.mic_choice && s.mic ? ` (${s.mic})` : ""));
+  add("", t("sys_default") + (!s.mic_choice && s.mic ? ` (${s.mic})` : ""));
   for (const d of devs) add(d, d);
-  if (missing) add(s.mic_choice, s.mic_choice + " (non collegato)");
+  if (missing) add(s.mic_choice, `${s.mic_choice} (${t("not_connected")})`);
   sel.value = s.mic_choice || "";
   sel.classList.toggle("missing", !!missing);
-  sel.title = "In uso: " + (s.mic || "nessuno");
+  sel.title = `${t("in_use")}: ${s.mic || t("none")}`;
 }
 
 async function pollState() {
@@ -193,15 +258,14 @@ async function pollState() {
     $("ver").textContent = "v" + s.version;
     document.title = `Gonzo v${s.version}`;
     paused = s.paused;
+    updateLangs(s);
     const st = s.status === "error" ? "error" : s.paused ? "paused" : s.status;
-    const labels = {listening: "IN ASCOLTO", paused: "PAUSA", keyboard: "SOLO TASTIERA",
-                    starting: "AVVIO…", error: "ERRORE"};
     $("status").className = "pill " + st;
-    $("status").textContent = labels[st] || st;
+    $("status").textContent = t(st);
     updateMics(s);
     compact = !!s.compact;
     document.body.classList.toggle("compact", compact);
-    $("compactbtn").textContent = compact ? "Espandi" : "Compatta";
+    $("compactbtn").textContent = compact ? t("expand") : t("compact");
     $("osc").textContent = s.osc_target;
     $("lvl").style.width = Math.min(100, s.level * 300) + "%";
     $("cfgbtn").style.display = s.menu_ok ? "none" : "";   // in the app it lives in the Edit menu
@@ -211,8 +275,8 @@ async function pollState() {
     $("thr").style.left = pct + "%";
     $("meter").classList.toggle("closed", gate > 0 && !s.gate_open);
     $("gatebtn").textContent = gate > 0 ? `Gate: ${Math.round(pct)}%` : "Gate: off";
-    $("pausebtn").textContent = s.paused ? "Riprendi ascolto" : "Pausa";
-    if (!built) buildCommands(s);
+    $("pausebtn").textContent = s.paused ? t("resume") : t("pause");
+    buildCommands(s);
   } catch {
     $("offline").style.display = "block";
     $("status").className = "pill offline";
@@ -230,10 +294,11 @@ async function pollEvents() {
 $("pausebtn").onclick = () => post(paused ? "/api/resume" : "/api/pause");
 let quitArmed = null;   // two clicks to quit (no confirm() popup: works in the app window too)
 $("quitbtn").onclick = () => {
-  if (quitArmed) { clearTimeout(quitArmed); post("/api/quit"); $("quitbtn").textContent = "Chiusura…"; return; }
-  $("quitbtn").textContent = "Clic di nuovo per uscire";
-  quitArmed = setTimeout(() => { quitArmed = null; $("quitbtn").textContent = "Esci"; }, 3000);
+  if (quitArmed) { clearTimeout(quitArmed); post("/api/quit"); $("quitbtn").textContent = t("quitting"); return; }
+  $("quitbtn").textContent = t("quit_again");
+  quitArmed = setTimeout(() => { quitArmed = null; $("quitbtn").textContent = t("quit"); }, 3000);
 };
+$("langsel").onchange = () => post("/api/lang", {code: $("langsel").value});
 $("micsel").onchange = () => post("/api/mic", {device: $("micsel").value || null});
 $("meter").onclick = ev => {
   const r = $("meter").getBoundingClientRect();
@@ -250,6 +315,7 @@ $("showall").onchange = () => {
     li.style.display = ($("showall").checked || li.dataset.type === "fire") ? "" : "none";
 };
 
+applyLang();
 pollState(); pollEvents();
 setInterval(pollState, 250);
 setInterval(pollEvents, 250);
